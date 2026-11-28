@@ -1,25 +1,22 @@
-FROM python:3.8
+FROM python:3.10-slim-bookworm
 
-WORKDIR ./
-EXPOSE 8765
-ADD . .
-RUN pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-RUN echo "deb https://mirrors.aliyun.com/debian/ bookworm main contrib non-free non-free-firmware" > /etc/apt/sources.list && \
-    echo "deb https://mirrors.aliyun.com/debian/ bookworm-updates main contrib non-free non-free-firmware" >> /etc/apt/sources.list && \
-    echo "deb https://mirrors.aliyun.com/debian/ bookworm-backports main contrib non-free non-free-firmware" >> /etc/apt/sources.list && \
-    echo "deb https://mirrors.aliyun.com/debian-security/ bookworm-security main contrib non-free non-free-firmware" >> /etc/apt/sources.list && \
-    # 更新源缓存
-    apt-get update
+WORKDIR /app
 
-RUN sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list
-RUN sed -i 's/security.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libegl1 libgl1 libgles2 libglib2.0-0 libgomp1 libportaudio2 \
+    && rm -rf /var/lib/apt/lists/*
 
+COPY requirements.txt ./
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.4.0 torchvision==0.19.0 \
+    && pip install -r requirements.txt \
+    && pip check
 
-RUN apt-get update
-RUN apt-get install ffmpeg libsm6 libxext6  -y
+COPY websocket_server.py face_emotion_model.py config.yaml ./
+COPY models/ ./models/
 
-
-RUN pip install -r requirements.txt
-
-CMD ["python", "./websocket_server.py"]
+EXPOSE 8765 8766
+CMD ["python", "websocket_server.py"]

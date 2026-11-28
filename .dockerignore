@@ -1,0 +1,15 @@
+.git
+**/.env
+**/.env.*
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.test-temp
+**/.test-tmp
+**/node_modules
+**/dist
+**/target
+**/logs
+**/*.pem
+samples
+TirednessWarning-Release*

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+    <profiles>
+        <profile>
+            <id>central-repository</id>
+            <repositories>
+                <repository>
+                    <id>central</id>
+                    <url>${env.MAVEN_CENTRAL_URL}</url>
+                </repository>
+            </repositories>
+            <pluginRepositories>
+                <pluginRepository>
+                    <id>central</id>
+                    <url>${env.MAVEN_CENTRAL_URL}</url>
+                </pluginRepository>
+            </pluginRepositories>
+        </profile>
+    </profiles>
+    <activeProfiles>
+        <activeProfile>central-repository</activeProfile>
+    </activeProfiles>
+</settings>

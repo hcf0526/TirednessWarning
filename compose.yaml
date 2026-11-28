@@ -1,0 +1,87 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: frontPage/vue-tlias-management/Dockerfile
+    ports:
+      - "${TIREDNESS_BIND_ADDRESS:-127.0.0.1}:${TIREDNESS_FRONTEND_PORT:-5173}:80"
+    depends_on:
+      face-java:
+        condition: service_healthy
+      eeg:
+        condition: service_healthy
+      go2rtc:
+        condition: service_healthy
+
+  face-java:
+    build:
+      context: .
+      dockerfile: faceJavaServer/Dockerfile
+    command:
+      - --websocket.modelServer.url=ws://face-python:8765
+      - --app.abnormal-sample.eeg-base-url=http://eeg:5000
+      - --app.go2rtc.api-base=http://go2rtc:1984
+      - --app.go2rtc.config-file=/go2rtc/go2rtc.yaml
+    volumes:
+      - java-state:/state
+      - go2rtc-state:/go2rtc
+    depends_on:
+      face-python:
+        condition: service_healthy
+      go2rtc:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/faceDetectService/cameras"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  face-python:
+    build: ./facePythonServer
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8766/health', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+
+  eeg:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile.eeg
+    environment:
+      EEG_CONFIG_FILE: /state/eeg-devices.json
+    volumes:
+      - eeg-state:/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/eeg/health', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  go2rtc:
+    image: alexxit/go2rtc:1.9.15
+    command:
+      - go2rtc
+      - -config
+      - /config/go2rtc.yaml
+      - -config
+      - "{webrtc: {candidates: ['${GO2RTC_WEBRTC_CANDIDATE:-127.0.0.1:8555}']}}"
+    ports:
+      - "${TIREDNESS_BIND_ADDRESS:-127.0.0.1}:8555:8555/tcp"
+      - "${TIREDNESS_BIND_ADDRESS:-127.0.0.1}:8555:8555/udp"
+    volumes:
+      # Java writes RTSP stream definitions here when devices are configured in the UI.
+      - go2rtc-state:/config
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:1984/api/streams"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  java-state:
+  eeg-state:
+  go2rtc-state:
