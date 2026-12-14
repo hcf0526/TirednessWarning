@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMonitorCenter } from './useMonitorCenter'
 
@@ -14,20 +14,25 @@ const {
   getDeviceLabel,
   getCameraLabel,
   getDisplayEmotion,
-  getWarningText,
   getAlertType
 } = useMonitorCenter()
 
 useMonitorCenterPage()
 
-const selectedBindingId = computed(() => route.params.id || route.query.binding || state.bindings[0]?.id || '')
-const binding = computed(() => getBindingById(selectedBindingId.value))
-const selectedCamera = computed(() => CAMERA_OPTIONS.find((item) => item.id === binding.value?.faceChannelId))
-const streamUrl = computed(() => selectedCamera.value?.streamUrl || '')
+const requestedBindingId = computed(() => route.params.id || route.query.binding)
+const binding = computed(() => requestedBindingId.value ? getBindingById(requestedBindingId.value) : state.bindings[0])
+const previewCameraId = ref('')
+const selectedCamera = computed(() => {
+  if (binding.value) return CAMERA_OPTIONS.find((camera) => camera.id === binding.value.faceChannelId)
+  if (requestedBindingId.value) return undefined
+  return CAMERA_OPTIONS.find((camera) => camera.id === previewCameraId.value) || CAMERA_OPTIONS[0]
+})
 const versionedStreamUrl = computed(() => {
-  if (!streamUrl.value) return ''
-  const separator = streamUrl.value.includes('?') ? '&' : '?'
-  return `${streamUrl.value}${separator}v=${binding.value?.faceStreamVersion || 0}`
+  if (!selectedCamera.value?.streamUrl) return ''
+  const url = new URL(selectedCamera.value.streamUrl, window.location.href)
+  url.searchParams.set('mode', 'webrtc,mse')
+  url.searchParams.set('v', binding.value?.faceStreamVersion || 0)
+  return url.href
 })
 
 function openBinding(bindingId) {
@@ -41,21 +46,31 @@ function openBinding(bindingId) {
 </script>
 
 <template>
-  <div v-if="binding" class="face-page">
+  <div v-if="binding || selectedCamera" class="face-page">
     <section class="face-hero">
       <div>
         <div class="hero-kicker">FACE STREAM</div>
-        <h1>{{ binding.personName || '未绑定人员' }} / {{ getDeviceLabel(binding.workerId) }} / {{ getCameraLabel(binding.faceChannelId) }}</h1>
+        <h1 v-if="binding">{{ binding.personName || '未绑定人员' }} / {{ getDeviceLabel(binding.workerId) }} / {{ getCameraLabel(binding.faceChannelId) }}</h1>
+        <h1 v-else>{{ selectedCamera.name }}</h1>
       </div>
-      <div class="hero-actions">
+      <div v-if="binding" class="hero-actions">
         <el-tag :type="getAlertType(binding)" effect="dark">综合状态：{{ getDisplayEmotion(binding) }}</el-tag>
         <el-tag :type="binding.faceConnected ? 'success' : 'info'">{{ binding.faceConnected ? '视频在线' : '等待画面' }}</el-tag>
         <el-button @click="router.push(`/alert/device/${binding.id}`)">返回详情</el-button>
       </div>
+      <el-select
+        v-else-if="CAMERA_OPTIONS.length > 1"
+        :model-value="selectedCamera.id"
+        aria-label="摄像头设备"
+        class="camera-picker"
+        @change="previewCameraId = $event"
+      >
+        <el-option v-for="camera in CAMERA_OPTIONS" :key="camera.id" :label="camera.label" :value="camera.id" />
+      </el-select>
     </section>
 
     <section class="video-shell">
-      <div v-if="state.bindings.length > 1" class="binding-switcher">
+      <div v-if="binding && state.bindings.length > 1" class="binding-switcher">
         <el-button
           v-for="item in state.bindings"
           :key="item.id"
@@ -68,12 +83,7 @@ function openBinding(bindingId) {
       </div>
 
       <div class="video-head">
-        <div class="resolution-chip">综合状态：{{ getDisplayEmotion(binding) }}</div>
-        <div>
-          <h3>实时视频流</h3>
-          <p>当前页面固定展示为 1080P 标准视图。</p>
-        </div>
-        <div class="resolution-chip">1920 × 1080</div>
+        <h3>实时视频流</h3>
       </div>
 
       <div class="video-stage">
@@ -82,12 +92,13 @@ function openBinding(bindingId) {
           :key="versionedStreamUrl"
           class="face-stream"
           :src="versionedStreamUrl"
+          :title="selectedCamera.name"
           allow="autoplay; fullscreen; picture-in-picture"
           allowfullscreen
         ></iframe>
 
         <el-image
-          v-else-if="binding.faceImageUrl"
+          v-else-if="binding?.faceImageUrl"
           :src="binding.faceImageUrl"
           fit="contain"
           :preview-src-list="[binding.faceImageUrl]"
@@ -110,8 +121,12 @@ function openBinding(bindingId) {
   </div>
 
   <div v-else class="empty-wrap">
-    <el-empty description="未找到该设备卡片">
-      <el-button type="primary" @click="router.push('/alert')">返回总界面</el-button>
+    <el-empty v-if="!state.initialized" description="正在加载摄像头" />
+    <el-empty v-else-if="requestedBindingId" description="未找到该设备卡片">
+      <el-button type="primary" @click="router.push('/alert/face')">返回微表情界面</el-button>
+    </el-empty>
+    <el-empty v-else description="暂无已配置的摄像头">
+      <el-button type="primary" @click="router.push('/manage/device')">设备管理</el-button>
     </el-empty>
   </div>
 </template>
@@ -166,6 +181,10 @@ function openBinding(bindingId) {
   gap: 10px;
 }
 
+.camera-picker {
+  width: min(100%, 280px);
+}
+
 .video-shell {
   margin-top: 20px;
   padding: 20px 24px 24px;
@@ -178,30 +197,9 @@ function openBinding(bindingId) {
   margin-bottom: 18px;
 }
 
-.video-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-}
-
 .video-head h3 {
   margin: 0;
   color: #18394e;
-}
-
-.video-head p {
-  margin: 8px 0 0;
-  color: #6b8392;
-}
-
-.resolution-chip {
-  padding: 10px 14px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #0f5f8d, #1796ab);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .video-stage {
@@ -274,8 +272,7 @@ function openBinding(bindingId) {
   }
 
   .face-hero,
-  .hero-actions,
-  .video-head {
+  .hero-actions {
     flex-direction: column;
     align-items: flex-start;
   }
