@@ -1,0 +1,19 @@
+services:
+  web:
+    restart: unless-stopped
+  face-java:
+    restart: unless-stopped
+    environment:
+      APP_CAMERA_TABLET_RELAY: "true"
+  face-python:
+    restart: unless-stopped
+  eeg:
+    restart: unless-stopped
+  go2rtc:
+    restart: unless-stopped
+    command:
+      - go2rtc
+      - -config
+      - /config/go2rtc.yaml
+      - -config
+      - "{webrtc: {listen: ':8555', candidates: ['127.0.0.1:8555']}}"

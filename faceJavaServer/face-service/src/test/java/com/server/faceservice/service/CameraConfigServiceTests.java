@@ -16,6 +16,20 @@ class CameraConfigServiceTests {
     }
 
     @Test
+    void tabletKeepsPersonnelChannelAndUsesWindowsStream() {
+        CameraConfigService service = service();
+        service.tabletRelay = true;
+        CameraConfig local = new CameraConfig("camera_01", "Front", "local", 0, "", "camera_01");
+        CameraConfig saved = service.normalize(local);
+        assertEquals("camera_01", saved.getId());
+        assertEquals("win_cam", saved.getStreamName());
+        assertEquals("rtsp://host.docker.internal:18554/win_cam", service.modelInputUrl(saved));
+        CameraConfig remote = new CameraConfig("other", "Other", "rtsp://example.com/live", "external");
+        assertEquals("external", service.normalize(remote).getStreamName());
+        assertThrows(IllegalArgumentException.class, () -> service.validateNoConflicts(List.of(local, saved)));
+    }
+
+    @Test
     void localCameraDefaultsToDeviceZeroWithoutRtspUrl() {
         CameraConfig input = new CameraConfig();
         input.setId("local_camera");

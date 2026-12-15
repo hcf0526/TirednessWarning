@@ -1,0 +1,6 @@
+# For the original tablet image only. A full rebuild includes these Java classes.
+services:
+  face-java:
+    volumes:
+      - "${LOCALAPPDATA}/TirednessWarning/camera-support.jar:/app/camera-support.jar:ro"
+    entrypoint: ["java", "-Dloader.path=/app/camera-support.jar", "-cp", "/app/face-service.jar", "org.springframework.boot.loader.launch.PropertiesLauncher"]

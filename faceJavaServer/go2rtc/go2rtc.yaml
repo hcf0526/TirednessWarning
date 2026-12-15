@@ -5,7 +5,7 @@ streams:
     - rtsp://192.168.1.8:554/type=0&id=3
 
 webrtc:
-  listen: :1984
+  listen: :8555
 
 rtsp:
   listen: :8554

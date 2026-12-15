@@ -117,7 +117,24 @@ public class FaceDetectController {
 
     @GetMapping("/cameras/status")
     public R listCameraStatuses() {
-        return R.ok(Map.of("data", videoStreamAutoRunner.getCameraStatuses()));
+        return R.ok(Map.of("data", videoStreamAutoRunner.getCameraStatuses(), "tabletRelay", cameraConfigService.usesTabletRelay()));
+    }
+
+    @PostMapping("/cameras/preview")
+    public R previewCamera(@RequestBody CameraConfig camera) {
+        try {
+            return R.ok(Map.of("data", cameraConfigService.startPreview(camera)));
+        } catch (IllegalArgumentException e) {
+            return R.fail("摄像头参数无效");
+        } catch (IllegalStateException e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/cameras/preview/{token}")
+    public R stopPreview(@PathVariable String token) {
+        cameraConfigService.stopPreview(token);
+        return R.ok();
     }
 
     @PostMapping("/cameras")

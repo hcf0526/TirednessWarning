@@ -4,7 +4,24 @@ This is the application-compatible firmware for the upgraded EEG hardware. Do
 not use the vendor /api/snapshot WiFi firmware with TirednessWarning: the
 application consumes the incremental /api/eeg protocol defined here.
 
-## Build and upload
+## USB provisioning build
+
+The field version used by eeg-002 is built with `EEG_USB_CONFIG` and the
+unit ID. It uses the Windows tool in `../windows-wifi`. The original SDK
+station profile must already be present for the factory reset option.
+An empty factory profile disables that option. USB provisioning changes
+only the custom `eeg_net` namespace. The driver uses RAM for WiFi changes.
+Only a successful permanent join writes the new profile to NVS. The ESP32
+returns status and SSIDs over USB and never echoes a password.
+
+Use the ESP32 Arduino 3.3.7 package index to obtain and verify the Windows
+archives esp32-core, esp32c3-libs and esp-rv32 2511. Extract to a clean
+working directory with esptool 5.7 in the Python environment. From there
+run `python path/to/build-usb.py eeg-002`. This produces an application
+image named `unit.bin`. It does not flash a board. Preserve the unit's
+original application, partition map and NVS during deployment.
+
+## Fixed-network build
 
 1. Install the VS Code PlatformIO extension.
 2. Copy include/wifi_config.example.h to include/wifi_config.h.

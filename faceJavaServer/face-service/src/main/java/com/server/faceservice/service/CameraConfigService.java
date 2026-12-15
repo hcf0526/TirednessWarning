@@ -25,6 +25,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class CameraConfigService {
@@ -37,6 +40,15 @@ public class CameraConfigService {
     private final Path configPath;
     private final Path go2rtcConfigPath;
     private final String go2rtcApiBase;
+    private static final String FRONT_SOURCE = "rtsp://host.docker.internal:18554/win_cam";
+    private final Set<String> previews = ConcurrentHashMap.newKeySet();
+
+    @Value("${app.camera.tablet-relay:false}")
+    boolean tabletRelay;
+
+    public boolean usesTabletRelay() {
+        return tabletRelay;
+    }
 
     public CameraConfigService(
             @Value("${app.camera.config-file:camera-config.json}") String configFile,
@@ -114,7 +126,7 @@ public class CameraConfigService {
             return false;
         }
         boolean streamUpdated = syncStreamsViaApi(List.of(camera));
-        boolean reloaded = tryGo2RtcRequest("POST", "/api/reload") || tryGo2RtcRequest("GET", "/api/reload");
+        boolean reloaded = !streamUpdated && tryGo2RtcRequest("POST", "/api/reload");
         boolean refreshed = streamUpdated || reloaded;
         if (refreshed) {
             log.info("go2rtc runtime refreshed for stream: {}", StringUtils.hasText(camera.getStreamName()) ? camera.getStreamName() : camera.getId());
@@ -137,6 +149,10 @@ public class CameraConfigService {
             throw new IllegalArgumentException("Local camera deviceIndex must be zero or greater");
         }
         String rtspUrl = StringUtils.hasText(camera.getRtspUrl()) ? camera.getRtspUrl().trim() : "";
+        if (tabletRelay && "local".equals(sourceType)) {
+            if (deviceIndex != 0) throw new IllegalArgumentException("平板仅支持前置摄像头");
+            return new CameraConfig(id, name, "rtsp", 0, FRONT_SOURCE, "win_cam");
+        }
         String streamName = StringUtils.hasText(camera.getStreamName()) ? camera.getStreamName().trim() : id;
         if ("rtsp".equals(sourceType) && !StringUtils.hasText(rtspUrl)) {
             throw new IllegalArgumentException("RTSP url is required");
@@ -209,7 +225,7 @@ public class CameraConfigService {
             yaml.append("    - ").append(source).append("\n");
         }
         yaml.append("\nwebrtc:\n");
-        yaml.append("  listen: :1984\n\n");
+        yaml.append("  listen: :8555\n\n");
         yaml.append("rtsp:\n");
         yaml.append("  listen: :8554\n\n");
         yaml.append("api:\n");
@@ -277,9 +293,7 @@ public class CameraConfigService {
             return;
         }
 
-        boolean reloaded = tryGo2RtcRequest("POST", "/api/reload")
-                || tryGo2RtcRequest("GET", "/api/reload")
-                || syncStreamsViaApi(cameras);
+        boolean reloaded = syncStreamsViaApi(cameras) || tryGo2RtcRequest("POST", "/api/reload");
 
         if (reloaded) {
             log.info("go2rtc runtime sync completed after camera config update.");
@@ -290,17 +304,43 @@ public class CameraConfigService {
     }
 
     private boolean syncStreamsViaApi(List<CameraConfig> cameras) {
-        boolean changed = false;
+        boolean synced = true;
         for (CameraConfig camera : cameras) {
             String source = streamSource(camera);
             if (!StringUtils.hasText(source)) {
                 continue;
             }
             String streamName = StringUtils.hasText(camera.getStreamName()) ? camera.getStreamName() : camera.getId();
-            String query = "?dst=" + urlEncode(streamName) + "&src=" + urlEncode(source);
-            changed = tryGo2RtcRequest("POST", "/api/streams" + query) || changed;
+            synced &= registerStream(streamName, source);
         }
-        return changed;
+        return synced;
+    }
+
+    // PATCH changes the running relay only. A preview must never become a saved camera.
+    private boolean registerStream(String name, String source) {
+        return tryGo2RtcRequest("PATCH", "/api/streams?name=" + urlEncode(name) + "&src=" + urlEncode(source));
+    }
+
+    public synchronized String startPreview(CameraConfig input) {
+        CameraConfig camera = normalize(input);
+        if (!camera.isLocal()) {
+            URI uri = URI.create(camera.getRtspUrl());
+            if (!"rtsp".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getFragment() != null) {
+                throw new IllegalArgumentException("RTSP地址无效");
+            }
+        }
+        if (previews.size() >= 4) throw new IllegalStateException("预览数量已达上限");
+        String token = "preview_" + UUID.randomUUID().toString().replace("-", "");
+        if (!registerStream(token, streamSource(camera))) throw new IllegalStateException("视频服务暂不可用");
+        previews.add(token);
+        CompletableFuture.delayedExecutor(90, TimeUnit.SECONDS).execute(() -> stopPreview(token));
+        return token;
+    }
+
+    public void stopPreview(String token) {
+        if (previews.remove(token)) {
+            tryGo2RtcRequest("DELETE", "/api/streams?src=" + urlEncode(token));
+        }
     }
 
     static String streamSource(CameraConfig camera) {
@@ -328,9 +368,7 @@ public class CameraConfigService {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(go2rtcApiBase + pathAndQuery))
                     .timeout(Duration.ofSeconds(2));
-            HttpRequest request = "POST".equalsIgnoreCase(method)
-                    ? builder.POST(HttpRequest.BodyPublishers.noBody()).build()
-                    : builder.GET().build();
+            HttpRequest request = builder.method(method, HttpRequest.BodyPublishers.noBody()).build();
             HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
             return response.statusCode() >= 200 && response.statusCode() < 300;
         } catch (Exception e) {

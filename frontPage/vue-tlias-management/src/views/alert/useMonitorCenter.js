@@ -1107,10 +1107,21 @@ async function addDevice(record) { const normalized = normalizeDevice({ value: g
 async function updateDevice(record) { const index = DEVICE_OPTIONS.findIndex((item) => item.value === Number(record.value)); if (index === -1) return; const normalized = normalizeDevice(record, index); await syncRemoteDevice(normalized); DEVICE_OPTIONS[index] = normalized; persistDevices(); state.bindings.forEach((binding) => { if (binding.workerId === normalized.value) { eegMonitor.stopEeg(binding.id, 'restart'); eegMonitor.ensureAutoEeg(binding) } }); persistBindings() }
 async function removeDevice(deviceValue) { const index = DEVICE_OPTIONS.findIndex((item) => item.value === Number(deviceValue)); if (index === -1) return; await removeRemoteDevice(deviceValue); DEVICE_OPTIONS.splice(index, 1); persistDevices(); syncBindingsWithDevices() }
 
-async function syncRemoteCamera(camera) { const response = await fetch(`${FACE_SERVICE_BASE}/cameras`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: camera.id, name: camera.name, sourceType: camera.sourceType, deviceIndex: camera.deviceIndex, rtspUrl: camera.rtspUrl, streamName: camera.streamName }) }); if (!response.ok) throw new Error(`camera save failed: ${response.status}`) }
+async function syncRemoteCamera(camera) {
+  const { id, name, sourceType, deviceIndex, rtspUrl, streamName } = camera
+  const response = await fetch(`${FACE_SERVICE_BASE}/cameras`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, name, sourceType, deviceIndex, rtspUrl, streamName })
+  })
+  const payload = await response.json()
+  if (!response.ok || payload.code !== 0 || !payload.data) throw new Error('camera save failed')
+  // The Windows tablet relay assigns its stream name independently of the channel ID.
+  return normalizeCamera(payload.data)
+}
 async function removeRemoteCamera(cameraId) { const response = await fetch(`${FACE_SERVICE_BASE}/cameras/${encodeURIComponent(cameraId)}`, { method: 'DELETE' }); if (!response.ok && response.status !== 404) throw new Error(`camera delete failed: ${response.status}`) }
-async function addCamera(record) { const normalized = normalizeCamera({ id: record.id || `camera_${Date.now()}`, name: record.name, sourceType: record.sourceType, deviceIndex: record.deviceIndex, rtspUrl: record.rtspUrl, streamName: record.streamName }, CAMERA_OPTIONS.length); await syncRemoteCamera(normalized); CAMERA_OPTIONS.push(normalized); persistCameras(); state.bindings.forEach((binding) => { if (!binding.faceChannelId) { binding.faceChannelId = normalized.id; faceMonitor.subscribeFace(binding) } }) }
-async function updateCamera(record) { const index = CAMERA_OPTIONS.findIndex((item) => item.id === record.id); if (index === -1) return; const normalized = normalizeCamera(record, index); await syncRemoteCamera(normalized); CAMERA_OPTIONS[index] = normalized; persistCameras(); state.bindings.forEach((binding) => { if (binding.faceChannelId === record.id) faceMonitor.refreshFaceSubscription(binding.id) }); persistBindings() }
+async function addCamera(record) { const normalized = await syncRemoteCamera(normalizeCamera(record, CAMERA_OPTIONS.length)); CAMERA_OPTIONS.push(normalized); persistCameras(); state.bindings.forEach((binding) => { if (!binding.faceChannelId) { binding.faceChannelId = normalized.id; faceMonitor.subscribeFace(binding) } }) }
+async function updateCamera(record) { const index = CAMERA_OPTIONS.findIndex((item) => item.id === record.id); if (index === -1) return; const normalized = await syncRemoteCamera(normalizeCamera(record, index)); CAMERA_OPTIONS[index] = normalized; persistCameras(); state.bindings.forEach((binding) => { if (binding.faceChannelId === record.id) faceMonitor.refreshFaceSubscription(binding.id) }); persistBindings() }
 async function removeCamera(cameraId) { const index = CAMERA_OPTIONS.findIndex((item) => item.id === cameraId); if (index === -1) return; await removeRemoteCamera(cameraId); CAMERA_OPTIONS.splice(index, 1); persistCameras(); syncBindingsWithCameras() }
 
 function formatShortTime(value) { const date = value ? new Date(value) : new Date(); if (Number.isNaN(date.getTime())) return '--:--:--'; return date.toLocaleTimeString('zh-CN', { hour12: false }) }

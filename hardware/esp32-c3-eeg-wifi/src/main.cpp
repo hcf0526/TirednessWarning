@@ -3,7 +3,9 @@
 #include <WiFi.h>
 #include <esp_system.h>
 
+#ifndef EEG_USB_CONFIG
 #include "wifi_config.h"
+#endif
 
 #define TGAM_RX_PIN 1
 
@@ -428,8 +430,19 @@ void startHttp()
   wifiAddressPrinted = true;
 }
 
+#ifdef EEG_USB_CONFIG
+#include "provision.h"
+#endif
+
 void serviceWiFi()
 {
+#ifdef EEG_USB_CONFIG
+  provision::tick();
+  if (WiFi.status() == WL_CONNECTED && (uint32_t)WiFi.localIP()) {
+    startHttp();
+    server.handleClient();
+  }
+#else
   if (WiFi.status() == WL_CONNECTED)
   {
     startHttp();
@@ -464,6 +477,7 @@ void serviceWiFi()
   Serial.println(EEG_WIFI_SSID);
   WiFi.disconnect();
   WiFi.begin(EEG_WIFI_SSID, EEG_WIFI_PASSWORD);
+#endif
 }
 
 void resetTgamParser()
@@ -532,18 +546,24 @@ void setup()
   Serial.println("ESP32-C3 EEG WiFi firmware starting...");
   Serial.print("Device ID: ");
   Serial.println(EEG_DEVICE_ID);
+#ifndef EEG_USB_CONFIG
   Serial.print("WiFi SSID: ");
   Serial.println(EEG_WIFI_SSID);
+#endif
   bootId = esp_random();
   TGAMSerial.setRxBufferSize(4096);
   if (!ensureTgamRawMode())
     Serial.println("WARNING: TGAM RAW mode was not detected; continuing for recovery.");
+#ifdef EEG_USB_CONFIG
+  provision::begin();
+#else
   WiFi.mode(WIFI_STA);
   WiFi.persistent(false);
   WiFi.setAutoReconnect(true);
   WiFi.setSleep(false);
   Serial.println("Connecting to WiFi...");
   WiFi.begin(EEG_WIFI_SSID, EEG_WIFI_PASSWORD);
+#endif
 }
 
 void loop()

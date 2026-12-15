@@ -192,6 +192,15 @@ public class VideoStreamAutoRunner {
             return running.get() && thread.isAlive();
         }
 
+        // A previous worker can finish a blocking read after its replacement has started.
+        private void publishCameraStatus(String id, String status, String message) {
+            synchronized (VideoStreamAutoRunner.this) {
+                if (running.get() && workers.get(id) == this) {
+                    VideoStreamAutoRunner.this.publishCameraStatus(id, status, message);
+                }
+            }
+        }
+
         @Override
         public void run() {
             publishCameraStatus(cameraId, "reconnecting", "Camera stream worker started.");
@@ -225,6 +234,7 @@ public class VideoStreamAutoRunner {
                     }
 
                     publishCameraStatus(cameraId, "reconnecting", "Connecting camera stream.");
+                    if (!running.get()) break;
                     if (camera.isLocal()) {
                         boolean refreshed = cameraConfigService.refreshRuntime(camera);
                         if (!refreshed) {
@@ -241,6 +251,7 @@ public class VideoStreamAutoRunner {
                         publishCameraStatus(cameraId, "offline", "Camera stream disconnected.");
                     }
                 } catch (Exception e) {
+                    if (!running.get()) break;
                     CameraRuntimeStatus status = streamStatuses.computeIfAbsent(cameraId, CameraRuntimeStatus::new);
                     status.retryCount.incrementAndGet();
                     String nextStatus = faceDetectService.isConnected() ? "offline" : "model_offline";
@@ -248,17 +259,21 @@ public class VideoStreamAutoRunner {
                     log.warn("Camera stream failed, retrying in {} ms | id={} message={}", RETRY_DELAY_MS, cameraId, e.getMessage(), e);
                 }
 
-                if (!sleepBeforeRetry(this)) {
+                if (!running.get() || !sleepBeforeRetry(this)) {
                     break;
                 }
             }
-            faceDetectService.clearCamera(cameraId);
-            publishCameraStatus(cameraId, "offline", "Camera stream worker stopped.");
+            synchronized (VideoStreamAutoRunner.this) {
+                if (workers.remove(cameraId, this)) {
+                    faceDetectService.clearCamera(cameraId);
+                    VideoStreamAutoRunner.this.publishCameraStatus(cameraId, "offline", "Camera stream worker stopped.");
+                }
+            }
             log.warn("Camera stream stopped | id={}", cameraId);
         }
     }
 
-    private static class CameraRuntimeStatus {
+    static class CameraRuntimeStatus {
         private final String cameraId;
         private final AtomicLong retryCount = new AtomicLong(0);
         private volatile String status = "idle";
@@ -282,7 +297,19 @@ public class VideoStreamAutoRunner {
                     "modelConnected", modelConnected,
                     "updatedAt", updatedAt
             ));
+            if (isReceiving(status, modelConnected, lastSentFrameAt, updatedAt, System.currentTimeMillis())) {
+                result.put("status", "online");
+                result.put("message", "Camera stream connected.");
+                result.put("updatedAt", lastSentFrameAt);
+            }
             return result;
+        }
+
+        // The blocking grabber publishes frame events to WebSocket clients, while the
+        // polling endpoint retains its last worker transition until the grabber exits.
+        static boolean isReceiving(String status, boolean connected, long sentAt, long changedAt, long now) {
+            return connected && "reconnecting".equals(status) && sentAt > 0
+                    && sentAt >= changedAt && now - sentAt < RETRY_DELAY_MS;
         }
     }
 }
