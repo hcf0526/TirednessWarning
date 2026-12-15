@@ -2,7 +2,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: frontPage/vue-tlias-management/Dockerfile
+      dockerfile: src/frontend/Dockerfile
     ports:
       - "${TIREDNESS_BIND_ADDRESS:-127.0.0.1}:${TIREDNESS_FRONTEND_PORT:-5173}:80"
     depends_on:
@@ -16,7 +16,7 @@ services:
   face-java:
     build:
       context: .
-      dockerfile: faceJavaServer/Dockerfile
+      dockerfile: src/backend/Dockerfile
     command:
       - --websocket.modelServer.url=ws://face-python:8765
       - --app.abnormal-sample.eeg-base-url=http://eeg:5000
@@ -38,7 +38,9 @@ services:
       start_period: 60s
 
   face-python:
-    build: ./facePythonServer
+    build:
+      context: .
+      dockerfile: src/vision/Dockerfile
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8766/health', timeout=4).close()"]
       interval: 10s
@@ -49,7 +51,7 @@ services:
   eeg:
     build:
       context: .
-      dockerfile: deployment/Dockerfile.eeg
+      dockerfile: src/eeg/Dockerfile
     environment:
       EEG_CONFIG_FILE: /state/eeg-devices.json
     volumes:

@@ -1,4 +1,6 @@
 .git
+docs
+scripts
 **/.env
 **/.env.*
 **/.venv
@@ -9,7 +11,13 @@
 **/node_modules
 **/dist
 **/target
+**/data
 **/logs
+**/*.log
 **/*.pem
-samples
+src/backend/legacy
+src/firmware
+src/go2rtc
+src/wifi
 TirednessWarning-Release*
+TirednessWarning-Update*

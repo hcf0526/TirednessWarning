@@ -1,168 +1,62 @@
-# ========================
-# Runtime & Config
-# ========================
-faceJavaServer/config/
+# Runtime state
 logs/
 data/
 *.log
-TirednessWarning-Release/
-TirednessWarning-Release.archived-*/
-TirednessWarning-Release-Full/
-TirednessWarning-Release-Full.archived-*/
-TirednessWarning-Release-Full.rar
-TirednessWarning-Update-*/
-TirednessWarning-Update-*.zip
-TirednessWarning-Update-*.zip.archived-*
-TirednessWarning-Release-Full-*
-TirednessWarning-Release-*
-evaluation_workspace/*
-# ========================
-# Java
-# ========================
-**/target/
+/src/backend/config/
+/src/backend/face-service/config/*
+!/src/backend/face-service/config/camera-config.json
+/src/backend/face-service/face-service/
+/src/vision/video/
+/src/vision/model.pt
+/src/vision/face_recognition_repo/results/
+/src/vision/face_recognition_repo/face_recognition_models/
+/src/firmware/include/wifi_config.h
+/src/firmware/.cache/
+/src/wifi/bin/
+.env
+.env.*
+!.env.example
 
-# ========================
-# Frontend
-# ========================
-**/node_modules/
-**/dist/
-**/dist-ssr/
+# Build and test outputs
+target/
+node_modules/
+dist/
+dist-ssr/
+.pio/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.test-temp/
+.test-tmp/
+local_test_*.py
+local_test_*.ipynb
+local_test_snapshots/
+/TirednessWarning-Release*
+/TirednessWarning-Update*
 
-# ========================
-# Python
-# ========================
-**/__pycache__/
-**/*.py[cod]
-**/.venv/
-**/venv/
-**/.env/
-hardware/esp32-c3-eeg-wifi/include/wifi_config.h
-hardware/esp32-c3-eeg-wifi/.pio/
-hardware/esp32-c3-eeg-wifi/.cache/
+# Local material
+/docs/manual/*.docx
+/docs/samples/*
+!/docs/samples/demo-final-showcase/
+!/docs/samples/demo-selected/
+!/docs/samples/samples/
+!/docs/samples/vedio/
+/docs/samples/demo-final-showcase/anxiety/anxiety-04/
+/docs/samples/demo-final-showcase/stress/stress-04/
+/样本/
+/evaluation_workspace/
+/data_2026*/
+/audit*
+/annotation_review*
+/tools/
+/ppt/
 
-# ========================
-# IDE / OS
-# ========================
+# Editors
 .idea/
 .vscode/
 *.iml
 AGENTS.md
 .DS_Store
 Thumbs.db
-
-# ========================
-# Dev logs
-# ========================
-vite-dev*.log
-docs/
-
-# ========================
-# Large data / models
-# ========================
-facePythonServer/video/
-facePythonServer/face_recognition_repo/results/
-
-### model.pt is a large file that contains the trained model weights. It is not necessary to include it in version control, as it can be generated from the training process. Additionally, it may contain sensitive information or be too large for efficient storage in a Git repository. Therefore, it is best to exclude it from version control by adding it to the .gitignore file.
-facePythonServer/model.pt
-facePythonServer/face_recognition_repo/face_recognition_models/
-
-# ========================
-# Local test / scratch scripts (for wanglele local test)
-# ========================
-**/local_test_*.py
-**/local_test_*.ipynb
-**/local_test_snapshots/
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847543723-normal-sample/manifest.json
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847543723-normal-sample/eeg/predictions.jsonl
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847543723-normal-sample/eeg/raw_tgam.json
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847543723-normal-sample/eeg/raw_wave.json
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847543723-normal-sample/face/predictions.jsonl
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847543723-normal-sample/video/face.mp4
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847569724-normal-sample/manifest.json
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847569724-normal-sample/eeg/predictions.jsonl
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847569724-normal-sample/eeg/raw_tgam.json
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847569724-normal-sample/eeg/raw_wave.json
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847569724-normal-sample/face/predictions.jsonl
-样本/样本/疲劳/binding-1779698015145-uwpxxi-1779847569724-normal-sample/video/face.mp4
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876618762-normal-sample/manifest.json
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876618762-normal-sample/eeg/predictions.jsonl
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876618762-normal-sample/eeg/raw_tgam.json
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876618762-normal-sample/eeg/raw_wave.json
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876618762-normal-sample/face/predictions.jsonl
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876618762-normal-sample/video/face.mp4
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876643762-normal-sample/manifest.json
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876643762-normal-sample/eeg/predictions.jsonl
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876643762-normal-sample/eeg/raw_tgam.json
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876643762-normal-sample/eeg/raw_wave.json
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876643762-normal-sample/face/predictions.jsonl
-样本/样本/紧张/binding-1779698015145-uwpxxi-1779876643762-normal-sample/video/face.mp4
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875024762-normal-sample/manifest.json
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875024762-normal-sample/eeg/predictions.jsonl
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875024762-normal-sample/eeg/raw_tgam.json
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875024762-normal-sample/eeg/raw_wave.json
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875024762-normal-sample/face/predictions.jsonl
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875024762-normal-sample/video/face.mp4
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875049763-normal-sample/manifest.json
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875049763-normal-sample/eeg/predictions.jsonl
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875049763-normal-sample/eeg/raw_tgam.json
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875049763-normal-sample/eeg/raw_wave.json
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875049763-normal-sample/face/predictions.jsonl
-样本/样本/虚弱/binding-1779698015145-uwpxxi-1779875049763-normal-sample/video/face.mp4
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847543723-normal-sample/manifest.json
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847543723-normal-sample/eeg/predictions.jsonl
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847543723-normal-sample/eeg/raw_tgam.json
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847543723-normal-sample/eeg/raw_wave.json
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847543723-normal-sample/face/predictions.jsonl
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847543723-normal-sample/video/face.mp4
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847569724-normal-sample/manifest.json
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847569724-normal-sample/eeg/predictions.jsonl
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847569724-normal-sample/eeg/raw_tgam.json
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847569724-normal-sample/eeg/raw_wave.json
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847569724-normal-sample/face/predictions.jsonl
-samples/samples/fatigue/binding-1779698015145-uwpxxi-1779847569724-normal-sample/video/face.mp4
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876618762-normal-sample/manifest.json
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876618762-normal-sample/eeg/predictions.jsonl
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876618762-normal-sample/eeg/raw_tgam.json
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876618762-normal-sample/eeg/raw_wave.json
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876618762-normal-sample/face/predictions.jsonl
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876618762-normal-sample/video/face.mp4
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876643762-normal-sample/manifest.json
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876643762-normal-sample/eeg/predictions.jsonl
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876643762-normal-sample/eeg/raw_tgam.json
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876643762-normal-sample/eeg/raw_wave.json
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876643762-normal-sample/face/predictions.jsonl
-samples/samples/stress/binding-1779698015145-uwpxxi-1779876643762-normal-sample/video/face.mp4
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875024762-normal-sample/manifest.json
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875024762-normal-sample/eeg/predictions.jsonl
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875024762-normal-sample/eeg/raw_tgam.json
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875024762-normal-sample/eeg/raw_wave.json
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875024762-normal-sample/face/predictions.jsonl
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875024762-normal-sample/video/face.mp4
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875049763-normal-sample/manifest.json
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875049763-normal-sample/eeg/predictions.jsonl
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875049763-normal-sample/eeg/raw_tgam.json
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875049763-normal-sample/eeg/raw_wave.json
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875049763-normal-sample/face/predictions.jsonl
-samples/samples/weakness/binding-1779698015145-uwpxxi-1779875049763-normal-sample/video/face.mp4
-.test-tmp/
-faceJavaServer/face-service/face-service/
-
-# ========================
-# Demo sample cleanup - keep only final showcase / vedio / samples
-# ========================
-samples/anxiety-face-videos-picked/
-samples/demo-anxiety-generated/
-samples/demo-selected-face-final/
-samples/demo-selected-face-final-v2/
-samples/demo-selected-rule-aligned/
-samples/demo-selected-split/
-samples/demo-selected-v2/
-samples/demo-selected-v3/
-samples/demo-selected-v4/
-samples/demo_selected/
-data_2026*/
-audit*
-annotation_review*
-samples/demo-final-showcase/anxiety/anxiety-04/
-samples/demo-final-showcase/stress/stress-04/
-tools/
